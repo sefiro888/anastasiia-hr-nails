@@ -5,6 +5,20 @@
   const COL = { 'Rojo clásico': '#c4161c', 'Cereza': '#8f1226', 'Burdeos': '#571527', 'Fucsia': '#da2f7a', 'Rosa chicle': '#f08cb4', 'Rosa palo': '#e7b3ae', 'Nude': '#e6c4b2', 'Lechoso': '#f7efec', 'Blanco': '#ffffff', 'Coral': '#f4674f', 'Naranja': '#f28a1c', 'Amarillo': '#f6dc4b', 'Verde bosque': '#1f5a3a', 'Menta': '#a7dcc4', 'Azul cielo': '#82c4ec', 'Azul klein': '#2743c4', 'Azul noche': '#1c2350', 'Lila': '#b99ad8', 'Morado': '#6b2f86', 'Negro': '#17141a' };
   const ACA = { brillo: 'Color entero', francesa: 'Francesa', difuminado: 'Difuminado', gato: 'Ojo de gato', purpurina: 'Purpurina' }, DIB = { nada: 'Ninguno', lunares: 'Lunares', corazon: 'Corazones', flor: 'Flor', copo: 'Copo de nieve', leopardo: 'Leopardo', oro: 'Pan de oro' };
   const BASE = { 'mr-con': ['Mis uñas', 22], 'mr-niv': ['Mis uñas con refuerzo', 30], ext: ['Extensión de gel', 40] };
+  // uña pequeña que enseña cada acabado y cada dibujo con el color elegido
+  let nic = 0; const EST = (n, r, q) => Array.from({ length: n }, (_, i) => `<circle cx="${(az(i, 3) * 40).toFixed(1)}" cy="${(az(i, 8) * 56).toFixed(1)}" r="${(r * (.5 + az(i, 5) * .9)).toFixed(1)}" fill="${q[i % q.length]}"/>`).join('');
+  const icono = (g, k, c) => { const id = 'mi' + ++nic, cl = claro(c), t = cl ? '#7a1536' : '#fff', nu = '#eec4b7'; const H = {
+    brillo: `<path d="M0 0H40V56H0Z" fill="${c}"/>`, francesa: `<path d="M0 0H40V56H0Z" fill="${nu}"/><path d="M0 0H40V27Q20 9 0 27Z" fill="${c}"/>`,
+    difuminado: `<linearGradient id="${id}g" x2="0" y2="1"><stop offset=".12" stop-color="${c}"/><stop offset=".8" stop-color="${nu}"/></linearGradient><path d="M0 0H40V56H0Z" fill="url(#${id}g)"/>`,
+    gato: `<linearGradient id="${id}g" x2="1" y2=".7"><stop offset=".24" stop-color="#fff" stop-opacity="0"/><stop offset=".48" stop-color="#fff" stop-opacity=".85"/><stop offset=".74" stop-color="#fff" stop-opacity="0"/></linearGradient><path d="M0 0H40V56H0Z" fill="${c}"/><path d="M0 0H40V56H0Z" fill="#0003"/><path d="M0 0H40V56H0Z" fill="url(#${id}g)"/>`,
+    purpurina: `<path d="M0 0H40V56H0Z" fill="${c}"/>` + EST(110, 1.2, ['#fff', '#ffe2a0', '#ffffff80', '#0002']),
+    nada: '', lunares: [[20, 14], [11, 25], [29, 25], [20, 35], [11, 45], [29, 45]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.3" fill="${t}"/>`).join(''),
+    corazon: `<path d="M20 43C4 32 8 20 15 20q4 0 5 5 1-5 5-5c7 0 11 12-5 23Z" fill="${cl ? '#c4161c' : '#fff'}"/>`,
+    flor: [0, 72, 144, 216, 288].map(a => `<ellipse cx="20" cy="22" rx="5" ry="8" fill="${cl ? '#ee86ab' : '#ffd9e4'}" transform="rotate(${a} 20 31)"/>`).join('') + '<circle cx="20" cy="31" r="3.4" fill="#e9b53c"/>',
+    copo: `<g stroke="${cl ? '#4d86b8' : '#fff'}" stroke-width="2" stroke-linecap="round" fill="none">` + [0, 60, 120, 180, 240, 300].map(a => `<path d="M20 31V17M16 20l4 4 4-4" transform="rotate(${a} 20 31)"/>`).join('') + '</g>',
+    leopardo: [[13, 16, 10], [26, 14, 70], [20, 27, 30], [9, 32, 110], [31, 32, 0], [17, 42, 60], [29, 46, 140]].map(p => `<g transform="translate(${p[0]} ${p[1]}) rotate(${p[2]})"><circle r="3" fill="#b9743a"/><path d="M-4 2A4.5 4.5 0 0 1 2-4M4-1A4.5 4.5 0 0 1-1 4.4" stroke="#24130d" stroke-width="2.6" fill="none"/></g>`).join(''),
+    oro: [[12, 17, 0], [26, 24, 50], [15, 34, 20], [28, 42, 80], [20, 12, 30]].map(p => `<path d="M-5-3L1-6 6-1 3 5-3 4Z" fill="#e3b23f" stroke="#fff3c4" stroke-width=".8" transform="translate(${p[0]} ${p[1]}) rotate(${p[2]})"/>`).join('') };
+    return `<svg class="mu-ic" viewBox="0 0 40 56" aria-hidden="true"><clipPath id="${id}"><path d="M20 1C30 1 38 19 38 36C38 49 31 55 20 55S2 49 2 36C2 19 10 1 20 1Z"/></clipPath><g clip-path="url(#${id})">${g === 'dibujo' ? H.brillo : ''}${H[k]}<path d="M9 40C7 26 11 14 17 7C13 20 12 29 13 40Z" fill="#fff" opacity=".62"/></g><path d="M20 1C30 1 38 19 38 36C38 49 31 55 20 55S2 49 2 36C2 19 10 1 20 1Z" fill="none" stroke="#0002"/></svg>`; };
   const u = (c, a = 'brillo', d = 'nada') => ({ c, a, d });
   const IDEAS = [['Corazones', 'b10', 'almendra', 'ext', [u('Cereza'), u('Blanco', 'brillo', 'corazon'), u('Rosa chicle'), u('Cereza')]], ['Navidad', 'b35', 'redonda', 'mr-con', [u('Cereza', 'purpurina'), u('Cereza', 'brillo', 'copo'), u('Cereza', 'purpurina'), u('Cereza', 'purpurina')]], ['Ojo de gato', 'b34', 'larga', 'ext', Array.from({ length: 5 }, () => u('Verde bosque', 'gato'))], ['Lunares', 'b39', 'almendra', 'ext', [u('Lechoso'), u('Lechoso', 'brillo', 'lunares'), u('Lechoso'), u('Lechoso', 'brillo', 'lunares')]], ['Francesa con flor', 'b22', 'almendra', 'ext', [u('Naranja', 'francesa'), u('Naranja', 'francesa'), u('Nude', 'brillo', 'flor'), u('Naranja', 'francesa')]]];
 
@@ -82,6 +96,8 @@
     const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(sal, 0, 0); return c;
   };
 
+  Object.assign(window.AHR, { mano, esmalta, COL }); // también los usa la portada de color
+
   document.querySelectorAll('[data-muestrario]').forEach(M => {
     const svg = $('svg', M), cv = $('canvas', M), cx = cv.getContext('2d'); let sel = -1, st = { forma: 'almendra', base: 'ext', U: [u('Cereza'), u('Lechoso', 'brillo', 'flor'), u('Cereza'), u('Cereza', 'francesa')] }, H = null, capas = [], vuelta = 0, anim = 0;
     const lienzo = () => { cx.drawImage(H.foto, 0, 0, T, T); capas.forEach((c, i) => cx.drawImage(c.c, H.U[i].x, H.U[i].y)); };
@@ -90,12 +106,12 @@
       const f = t => { const p = Math.min(1, (t - t0) / 520), z = p * p * (3 - 2 * p); lienzo(); if (p < 1) { cam.forEach(([i, ant]) => { const q = H.U[i], ox = q.o[0] - q.x, oy = q.o[1] - q.y, d = q.l * (z * 1.3 - .15), s = q.l * .16; aux.width = q.w; aux.height = q.h; ax.drawImage(ant, 0, 0); ax.globalCompositeOperation = 'destination-in'; const g = ax.createLinearGradient(ox + q.a[0] * (d - s), oy + q.a[1] * (d - s), ox + q.a[0] * (d + s), oy + q.a[1] * (d + s)); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000'); ax.fillStyle = g; ax.fillRect(0, 0, q.w, q.h); cx.drawImage(aux, q.x, q.y); }); anim = requestAnimationFrame(f); } };
       anim = requestAnimationFrame(f); };
     const pinta = async () => {
-      const mia = ++vuelta, k = st.forma; let otra;
+      const mia = ++vuelta, k = st.forma; let otra; M.dataset.forma = k;
       const v = sel < 0 ? st.U[0] : st.U[sel], bot = (g, O, act, tx) => $(`[data-g=${g}]`, M).innerHTML = Object.keys(O).map(k => `<button type="button" data-k="${k}" aria-pressed="${act === k}"${g === 'color' ? ` style="--c:${O[k]}" aria-label="${k}" title="${k}"` : ''}>${g === 'color' ? '' : tx(O[k], k)}</button>`).join('');
-      bot('forma', FORMAS, st.forma, (x, k) => `<img src="assets/img/unas-${k}-s.webp" width="52" height="52" alt="">${x}`); bot('color', COL, v.c); bot('acabado', ACA, v.a, x => x); bot('dibujo', DIB, v.d, x => x); bot('base', BASE, st.base, x => `${x[0]}, ${x[1]} €`);
+      bot('forma', FORMAS, st.forma, (x, k) => `<img src="assets/img/unas-${k}-s.webp" width="52" height="52" alt=""><span>${x}</span>`); bot('color', COL, v.c); bot('acabado', ACA, v.a, (x, k) => icono('acabado', k, COL[v.c]) + `<span>${x}</span>`); bot('dibujo', DIB, v.d, (x, k) => icono('dibujo', k, COL[v.c]) + `<span>${x}</span>`); bot('base', BASE, st.base, x => `<span>${x[0]}</span> <b>${x[1]} €</b>`); $('[data-mu-c]', M).textContent = v.c;
       const nd = st.U.slice(0, 5).filter(x => x.d !== 'nada').length * 2, fran = st.U.some(x => x.a === 'francesa'), soloF = fran && st.base === 'mr-con'; st.p = soloF ? 25 + nd * 2 : BASE[st.base][1] + (fran ? 5 : 0) + nd * 2; st.nd = nd; st.k = soloF ? 'mr-fr' : st.base; st.fr = fran;
       $('[data-mu-d]', M).textContent = [BASE[st.base][0], fran && 'francesa', nd && `${nd} uñas con dibujo`].filter(Boolean).join(', '); $('[data-mu-p]', M).textContent = `desde ${st.p} €`;
-      $('.mu-ay', M).innerHTML = sel < 0 ? 'Estás pintando todas. Toca una uña para cambiar solo esa.' : `Pintas la uña ${sel + 1}. <button type="button" class="lnk" data-todas>Volver a pintar todas</button>`;
+      $('.mu-ay', M).innerHTML = sel < 0 ? 'Se pintan todas. ¿Solo una? Tócala.' : `Pintas la uña ${sel + 1}. <button type="button" class="lnk" data-todas>Pintar todas</button>`;
       if (!H || H.k !== k) { otra = true; let h; try { h = await mano(k); } catch { return avisar('No se ha podido cargar la foto. Inténtalo otra vez.'); } if (mia !== vuelta) return; H = h; H.k = k; capas = []; }
       const n = H.U.length; if (st.U.length !== n) { st.U = Array.from({ length: n }, (_, i) => st.U[i] || { ...st.U[0] }); return pinta(); } if (sel >= n) sel = -1;
       const cam = []; st.U.forEach((x, i) => { const id = [k, x.c, x.a, x.d].join(); if (!capas[i] || capas[i].id !== id) { const a = capas[i]; capas[i] = { id, c: esmalta(H.U[i], x, i, k, H.ex) }; a && cam.push([i, a.c]); } });
@@ -107,7 +123,8 @@
     svg.addEventListener('keydown', e => { const g = e.target.closest('[data-u]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); eleg(+g.dataset.u); } });
     const desc = () => `Forma ${FORMAS[st.forma].toLowerCase()}, ${BASE[st.base][0].toLowerCase()}.\n` + st.U.map((x, i) => `${i + 1}. ${x.c}, ${ACA[x.a].toLowerCase()}${x.d !== 'nada' ? ', ' + DIB[x.d].toLowerCase() : ''}`).join('\n');
     M.addEventListener('click', e => {
-      const b = e.target.closest('[data-k]'), a = e.target.closest('[data-mu]');
+      const b = e.target.closest('[data-k]'), a = e.target.closest('[data-mu]'), ps = e.target.closest('[data-paso]');
+      if (ps) { M.querySelectorAll('[data-paso]').forEach(x => x.setAttribute('aria-pressed', x === ps)); M.querySelectorAll('fieldset').forEach(f => f.classList.toggle('ve', !!$(`[data-g=${ps.dataset.paso}]`, f))); return; }
       if (e.target.closest('[data-todas]')) { sel = -1; pinta(); }
       else if (b) { const g = b.parentNode.dataset.g, k = b.dataset.k; if (g === 'forma') { st.forma = k; sel = -1; st.base = k === 'almendra' || k === 'larga' ? 'ext' : st.base === 'ext' ? 'mr-con' : st.base; } else if (g === 'base') st.base = k; else (sel < 0 ? st.U : [st.U[sel]]).forEach(x => x[{ color: 'c', acabado: 'a', dibujo: 'd' }[g]] = k); pinta(); $(`[data-g=${g}] [data-k="${k}"]`, M).focus({ preventScroll: true }); }
       else if (a) ({
@@ -117,7 +134,8 @@
         png() { try { cv.toBlob(b => { const l = document.createElement('a'); l.download = 'mis-unas.png'; l.href = URL.createObjectURL(b); l.click(); avisar('Imagen guardada'); }); } catch { avisar('Abre la web desde su dirección para poder guardar la imagen'); } }
       })[a.dataset.mu]();
     });
-    M.cargar = i => { st.forma = IDEAS[i][2]; st.base = IDEAS[i][3]; st.U = IDEAS[i][4].map(x => ({ ...x })); sel = -1; pinta(); M.scrollIntoView({ block: 'center' }); };
+    M.cargar = i => { st.forma = IDEAS[i][2]; st.base = IDEAS[i][3]; st.U = IDEAS[i][4].map(x => ({ ...x })); sel = -1; pinta(); M.scrollIntoView({ block: innerWidth < 901 ? 'start' : 'center' }); };
+    if ('IntersectionObserver' in window) new IntersectionObserver(e => document.documentElement.classList.toggle('en-mu', e[0].isIntersecting), { rootMargin: '-45% 0px -45% 0px' }).observe(M); // el botón de WhatsApp no tapa las opciones
     if ('IntersectionObserver' in window) { const io = new IntersectionObserver(e => { if (e[0].isIntersecting) { io.disconnect(); pinta(); } }, { rootMargin: '700px' }); io.observe(M); } else pinta();
   });
   const I = $('[data-ideas]'); if (I) { I.innerHTML = IDEAS.map((x, i) => `<button type="button" data-id="${i}"><img src="assets/img/${x[1]}-s.webp" alt="" loading="lazy"><b>${x[0]}</b></button>`).join(''); I.onclick = e => { const b = e.target.closest('[data-id]'); b && $('[data-muestrario]').cargar(+b.dataset.id); }; }

@@ -123,7 +123,7 @@
     else if (b = t('[data-del]')) { delete C[b.dataset.del]; pintaCita(); $('[data-cerrar]', ces).focus(); }
     else if (b = t('[data-q]')) { const [k, n] = b.dataset.q.split('|'); C[k] += +n; if (C[k] < 1) delete C[k]; pintaCita(); }
     else if (t('[data-ir]')) agenda(ks());
-    else if (b = t('[data-zoom]')) { foco = b; VL = $$('[data-zoom]', b.closest('.gal,.tira-in,.carta') || document).filter(x => !x.hidden && !x.closest('.dup')); vp = Math.max(0, VL.indexOf(b)); if (!VL.length) VL = [b]; verFoto(); vi.hidden = false; fijar(true); $('[data-v=x]').focus(); }
+    else if (b = t('[data-zoom]')) { foco = b; VL = $$('[data-zoom]', b.closest('.gal,.tira-in,.carta,.cine-p,.vit-a') || document).filter(x => !x.hidden && !x.closest('.dup')); vp = Math.max(0, VL.indexOf(b)); if (!VL.length) VL = [b]; verFoto(); vi.hidden = false; fijar(true); $('[data-v=x]').focus(); }
     else if (b = t('[data-mapa]')) b.parentNode.innerHTML = '<iframe title="Mapa: calle Corta, 4, Valladolid" src="https://www.google.com/maps?q=Paramio+Studio,+Calle+Corta+4,+47008+Valladolid&z=17&output=embed" loading="lazy"></iframe>';
   });
   document.addEventListener('keydown', e => {
@@ -209,6 +209,8 @@
   const F = [...document.querySelectorAll('.ed figure,.pr-f,.sangre figure')].filter(f => f.getBoundingClientRect().top > innerHeight);
   // se observa el contenedor: un elemento recortado del todo no cuenta como visible
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting || e.boundingClientRect.top < 0) { io.unobserve(e.target); const f = e.target.vela; f.classList.add('fuera'); setTimeout(() => f.classList.remove('vela', 'fuera'), 1900); } }), { rootMargin: '0px 0px -18% 0px' });
+  // la foto va tapada por la persiana y el navegador no la pide: se carga antes de que llegue
+  const pre = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { pre.unobserve(e.target); e.target.querySelectorAll('img').forEach(i => i.loading = 'eager'); } }), { rootMargin: '1400px 0px' }); F.forEach(f => pre.observe(f.parentElement));
   F.forEach(f => { f.classList.add('vela'); f.parentElement.vela = f; io.observe(f.parentElement); });
 })();
 
@@ -230,4 +232,10 @@
   });
   // al bajar se recoge la fila del logo; al subir vuelve
   const l = () => document.documentElement.classList.toggle('lejos', scrollY > 320); addEventListener('scroll', l, { passive: true }); l();
+})();
+/* un destello recorre cada ficha de servicio la primera vez que se ve (móvil) */
+(() => {
+  if (!('IntersectionObserver' in window) || !matchMedia('(max-width:760px) and (prefers-reduced-motion: no-preference)').matches) return;
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); e.target.classList.add('luz'); } }), { threshold: .75 });
+  document.querySelectorAll('.fila[data-k]').forEach(f => io.observe(f));
 })();
