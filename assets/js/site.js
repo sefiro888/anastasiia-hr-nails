@@ -8,68 +8,13 @@
   const dur = m => { const h = m / 60 | 0, r = m % 60; return [h && h + ' h', r && r + ' min'].filter(Boolean).join(' '); };
   const ls = { g(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, s(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-  /* ---------- intro: su muestrario se abre en abanico, se pinta y por la uña central se entra en la web ---------- */
-  const intro = $('.intro');
-  if (intro && H.classList.contains('con-intro')) {
-    try { sessionStorage.setItem('ahr-intro', '1'); } catch {}
-    const c = $('canvas', intro), x = c.getContext('2d'), css = getComputedStyle(H), v = n => css.getPropertyValue(n).trim(), osc = v('--osc'), esm = v('--esm'), oro = v('--oro'), pet = v('--pet');
-    const k = Math.min(devicePixelRatio || 1, 2), W = c.width = innerWidth * k, A = c.height = innerHeight * k, R = Math.min(A * .54, W * .7), PX = W / 2, PY = A * .5 + R * .36, L = R * .6, N = L * .36;
-    const lim = a => Math.max(0, Math.min(1, a)), sua = a => a * a * (3 - 2 * a), sal = a => { a = lim(a); return 1 + 2.1 * Math.pow(a - 1, 3) + 1.1 * Math.pow(a - 1, 2); };
-    // forma de almendra: la punta arriba, la base recta y redondeada abajo
-    const forma = (w, h) => new Path2D(`M${-w * .47} ${h * .42}C${-w * .54} ${h * .02} ${-w * .4} ${-h * .5} 0 ${-h * .5}C${w * .4} ${-h * .5} ${w * .54} ${h * .02} ${w * .47} ${h * .42}Q${w * .44} ${h * .5} ${w * .28} ${h * .5}H${-w * .28}Q${-w * .44} ${h * .5} ${-w * .47} ${h * .42}Z`);
-    const F = forma(N, L), az = (() => { let a = 7; return () => (a = a * 16807 % 2147483647) / 2147483647; })();
-    const una = (col, dib) => {
-      const o = document.createElement('canvas'), g = o.getContext('2d'); o.width = N * 1.2; o.height = L * 1.1; g.translate(o.width / 2, o.height / 2); g.save(); g.clip(F); g.fillStyle = col; g.fillRect(-N, -L, 2 * N, 2 * L); if (dib) dib(g);
-      let q = g.createLinearGradient(-N / 2, 0, N / 2, 0); [[0, 'rgba(20,0,8,.5)'], [.16, 'rgba(20,0,8,.12)'], [.4, 'rgba(255,255,255,.12)'], [.72, 'rgba(20,0,8,.04)'], [.92, 'rgba(20,0,8,.3)'], [1, 'rgba(20,0,8,.55)']].forEach(a => q.addColorStop(...a)); g.fillStyle = q; g.fillRect(-N, -L, 2 * N, 2 * L);
-      q = g.createLinearGradient(0, L * .2, 0, L / 2); q.addColorStop(0, 'rgba(20,0,8,0)'); q.addColorStop(1, 'rgba(20,0,8,.38)'); g.fillStyle = q; g.fillRect(-N, 0, 2 * N, L);
-      q = g.createLinearGradient(0, -L * .36, 0, L * .36); q.addColorStop(0, 'rgba(255,255,255,.95)'); q.addColorStop(.55, 'rgba(255,255,255,.5)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.filter = `blur(${N * .018}px)`; g.beginPath(); g.moveTo(-N * .27, L * .34); g.bezierCurveTo(-N * .34, 0, -N * .28, -L * .22, -N * .1, -L * .37); g.bezierCurveTo(-N * .17, -L * .2, -N * .2, 0, -N * .18, L * .34); g.fill(); g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(N * .33, L * .02, N * .025, L * .26, -.03, 0, 7); g.fill();
-      g.restore(); return o;
-    };
-    const motas = (n, cs, a, b) => g => { for (let i = 0; i < n; i++) { g.fillStyle = cs[i % cs.length]; g.globalAlpha = .45 + az() * .55; const r = N * (a + az() * b); g.beginPath(); g.arc((az() - .5) * N, (az() - .5) * L, r, 0, 7); g.fill(); } g.globalAlpha = 1; };
-    const hoja = g => { for (let i = 0; i < 26; i++) { const y = -L * .5 + Math.pow(az(), 1.7) * L * .7, X = (az() - .5) * N; g.fillStyle = ['#e9c877', '#c99a3f', '#f6e3ab'][i % 3]; g.beginPath(); for (let j = 0; j < 5; j++) g.lineTo(X + Math.cos(j * 1.3) * N * (.03 + az() * .07), y + Math.sin(j * 1.3) * N * (.03 + az() * .07)); g.fill(); } };
-    const punta = col => g => { g.fillStyle = col; g.beginPath(); g.moveTo(-N, -L * .1); g.quadraticCurveTo(0, -L * .44, N, -L * .1); g.lineTo(N, -L); g.lineTo(-N, -L); g.fill(); };
-    const gato = g => { const q = g.createLinearGradient(-N * .5, L * .2, N * .5, -L * .2); [[.3, 'rgba(255,190,225,0)'], [.5, 'rgba(255,205,232,.9)'], [.7, 'rgba(255,190,225,0)']].forEach(a => q.addColorStop(...a)); g.fillStyle = q; g.fillRect(-N, -L, 2 * N, 2 * L); motas(90, ['#fff', '#f7b9dc'], .004, .008)(g); };
-    const flor = g => { [[.1, -.12, .15], [-.14, .16, .11]].forEach(([a, b, r]) => { for (let i = 0; i < 5; i++) { const t = i * 1.257; g.fillStyle = esm; g.beginPath(); g.ellipse(a * N + Math.cos(t) * r * N, b * L + Math.sin(t) * r * N, r * N * .78, r * N * .5, t, 0, 7); g.fill(); } g.fillStyle = oro; g.beginPath(); g.arc(a * N, b * L, r * N * .34, 0, 7); g.fill(); }); };
-    const S = [una('#4a0d22'), una('#eeb9b4', punta('#fff')), una('#a3122b', motas(150, ['#ff8f7e', '#ffd0a8', '#ff5a5a'], .006, .012)), una('#f6e9e6', hoja), una(esm), una('#fbf3f2', flor), una('#6b2350', gato), una('#e9a3ae'), una('#c9a24f', motas(260, ['#fff3c9', '#8d6a22', '#f3d88c'], .008, .02))], base = una('#e7cfcb');
-    const M = 4, P = Array.from({ length: 46 }, () => ({ a: (az() - .5) * 2.3, r: .5 + az() * .62, t: 1.05 + az() * .9, z: .6 + az() * 1.6, v: (az() - .5) * .2 })), DUR = 4.1, SAL = 3.05, letras = $('.intro-l', intro);
-    letras.style.top = (PY + R * .13) / k + 'px';
-    let t0 = 0, salto = 0, fin = false; const cierra = () => { if (fin) return; fin = true; H.classList.remove('con-intro'); intro.remove(); };
-    const paso = t => {
-      if (fin) return; if (!t0) { t0 = t; intro.classList.add('lista'); }
-      const s = (t - t0) / 1000 + salto, ab = lim((s - SAL) / (DUR - SAL)), sube = sua(lim(ab / .42)), zoom = Math.pow(lim((ab - .18) / .82), 3), ent = sua(lim(s / .6));
-      if (s > 1.15) intro.classList.add('va'); if (ab > 0) intro.classList.add('abre');
-      x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.fillStyle = osc; x.fillRect(0, 0, W, A);
-      const luz = x.createRadialGradient(PX, PY - R * .5, 0, PX, PY - R * .5, R * 1.25); luz.addColorStop(0, esm); luz.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = .34 * sua(lim((s - .3) / 1.2)) * (1 - ab); x.fillStyle = luz; x.fillRect(0, 0, W, A);
-      const ang = i => (i - M) * .265 * sal((s - .45 - Math.abs(i - M) * .05) / .95) * (1 + sube * .55);
-      // de fuera adentro: la del centro queda encima
-      [0, 8, 1, 7, 2, 6, 3, 5, 4].forEach(i => {
-        const cen = i === M, a = ang(i), al = ent * (cen ? 1 : 1 - lim(ab * 2.6)); if (al <= 0) return;
-        x.setTransform(1, 0, 0, 1, PX, PY + (1 - ent) * R * .2 + (cen ? 0 : sube * R * .5)); x.rotate(a); x.globalAlpha = al * (cen ? 1 - lim(ab * 4) : 1);
-        // varilla del muestrario
-        const q = x.createLinearGradient(-N * .2, 0, N * .2, 0); q.addColorStop(0, 'rgba(255,225,230,.16)'); q.addColorStop(.5, 'rgba(255,240,243,.5)'); q.addColorStop(1, 'rgba(255,225,230,.14)'); x.fillStyle = q; x.beginPath(); x.moveTo(-N * .07, R * .03); x.lineTo(-N * .2, -(R - L * 1.03)); x.lineTo(N * .2, -(R - L * 1.03)); x.lineTo(N * .07, R * .03); x.fill();
-        x.globalAlpha = al; const y = -(R - L / 2), pin = sua(lim((s - 1 - i * .085) / .55));
-        if (cen && ab > 0) { const Y = PY + y + (A / 2 - PY - y) * sube, e = 1 + sube * .18 + zoom * Math.hypot(W, A) / N * 1.7; x.setTransform(e, 0, 0, e, PX, Y); if (zoom > 0) { x.globalAlpha = 1; x.fillStyle = '#000'; x.globalCompositeOperation = 'destination-out'; x.fill(F); x.globalCompositeOperation = 'source-over'; } x.globalAlpha = 1 - lim((ab - .18) / .3); } else x.translate(0, y);
-        x.shadowColor = 'rgba(15,0,6,.55)'; x.shadowBlur = N * .22; x.shadowOffsetX = N * .05; x.shadowOffsetY = N * .1; if (pin < 1) x.drawImage(base, -base.width / 2, -base.height / 2); else x.drawImage(S[i], -base.width / 2, -base.height / 2); x.shadowColor = 'transparent';
-        if (pin > 0 && pin < 1) { x.save(); const h = L * 1.1 * pin, b = L * .55; x.beginPath(); x.moveTo(-N, b); for (let j = 0; j <= 24; j++) { const u = j / 24; x.lineTo(-N * .6 + u * N * 1.2, b - h - (Math.sin(u * Math.PI) * .1 + Math.sin(u * 19 + i) * .008) * L * (1 - pin)); } x.lineTo(N, b); x.clip(); x.drawImage(S[i], -base.width / 2, -base.height / 2); x.restore(); }
-        // destello que recorre el abanico
-        const d = lim((s - 1.95 - i * .06) / .5); if (d > 0 && d < 1) { x.save(); x.clip(F); x.globalAlpha = Math.sin(d * Math.PI) * .75; const X = (d - .5) * 2.4 * N, g = x.createLinearGradient(X - N * .3, 0, X + N * .3, N * .12); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(-N, -L, 2 * N, 2 * L); x.restore(); }
-      });
-      // remache dorado
-      x.setTransform(1, 0, 0, 1, PX, PY + (1 - ent) * R * .2 + sube * R * .5); x.globalAlpha = ent * (1 - lim(ab * 2.6)); const rr = N * .13, o = x.createRadialGradient(-rr * .35, -rr * .4, 0, 0, 0, rr); o.addColorStop(0, '#fff4d2'); o.addColorStop(.45, oro); o.addColorStop(1, '#6d4c16'); x.fillStyle = o; x.beginPath(); x.arc(0, 0, rr, 0, 7); x.fill();
-      // polvo de oro
-      x.setTransform(1, 0, 0, 1, PX, PY); x.fillStyle = '#f0d592'; P.forEach(p => { const u = (s - p.t) / 1.7; if (u <= 0 || u >= 1) return; x.globalAlpha = Math.sin(u * Math.PI) * .9 * (1 - ab) * (.55 + .45 * Math.sin(s * 9 + p.a * 20)); const r = R * p.r * (1 + u * .14), a = p.a * .55 + p.v * u; x.beginPath(); x.arc(Math.sin(a) * r, -Math.cos(a) * r + u * u * R * .16, p.z * k, 0, 7); x.fill(); });
-      x.globalAlpha = 1; s < DUR ? requestAnimationFrame(paso) : cierra();
-    };
-    const saltar = () => { if (t0 && !intro.classList.contains('abre')) salto += Math.max(0, SAL - ((performance.now() - t0) / 1000 + salto)); };
-    intro.addEventListener('click', saltar); addEventListener('keydown', saltar, { once: true }); setTimeout(cierra, 6500); requestAnimationFrame(paso);
-  }
 
   /* ---------- la foto se pinta con el pincel ---------- */
   const hero = $('.hero[data-fotos]');
   if (hero && !quieto) {
     const fotos = JSON.parse(hero.dataset.fotos), cv = $('canvas', hero), cx = cv.getContext('2d'), base = $('.hero-f', hero), br = $('.brocha', hero), caja = $('.hero-m', hero), movil = matchMedia('(max-width:900px)');
     const url = i => fotos[i].split('|')[movil.matches ? 1 : 0], mask = document.createElement('canvas'), mx = mask.getContext('2d'), grande = hero.classList.contains('grande');
-    let act = 0, ocupado = false;
+    let act = 0, ocupado = false, desde = Date.now(), ve = true, parado = false;
     const cargar = u => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; });
     const pintar = im => new Promise(fin => {
       const k = Math.min(devicePixelRatio || 1, 1.5, 1500 / caja.clientWidth), W = cv.width = mask.width = Math.round(caja.clientWidth * k), HH = cv.height = mask.height = Math.round(caja.clientHeight * k);
@@ -93,10 +38,24 @@
     const mostrar = async i => {
       if (ocupado) return; ocupado = true;
       try { const im = await cargar(url(i)); await pintar(im); $$('source', hero).forEach(s => s.remove()); base.src = im.src; await base.decode().catch(() => {}); } catch {}
-      hero.classList.remove('pinta', 'primera', 'txt'); cx.clearRect(0, 0, cv.width, cv.height); br.style.opacity = 0; act = i; ocupado = false;
+      hero.classList.remove('pinta', 'primera', 'txt'); cx.clearRect(0, 0, cv.width, cv.height); br.style.opacity = 0; act = i; ocupado = false; desde = Date.now();
     };
-    if (document.visibilityState === 'visible' && !H.classList.contains('con-intro')) { hero.classList.add('pinta', 'primera'); mostrar(0); setTimeout(() => hero.classList.remove('pinta', 'primera', 'txt'), 6000); }
-    if (fotos.length > 1) { let ve = true; new IntersectionObserver(es => ve = es[0].isIntersecting).observe(hero); setInterval(() => { if (ve && !document.hidden && !H.classList.contains('fijo') && !H.classList.contains('con-intro')) mostrar((act + 1) % fotos.length); }, 8500); }
+    const libre = () => !document.hidden && !H.classList.contains('con-intro');
+    let v = null, rueda = false;
+    const pincel = () => { hero.classList.add('pinta', 'primera'); mostrar(0); setTimeout(() => hero.classList.remove('pinta', 'primera', 'txt'), 6000); };
+    /* vídeo de ambiente: abre la cabecera y después deja paso a las fotos de sus trabajos */
+    if (hero.dataset.fondo && !(navigator.connection || {}).saveData) {
+      v = document.createElement('video'); v.className = 'hero-v'; v.muted = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.preload = 'auto';
+      const bt = document.createElement('button'), fuera = () => { v && v.remove(); v = null; rueda = false; desde = Date.now(); if (fotos.length < 2) bt.remove(); }, rot = () => { bt.setAttribute('aria-label', parado ? 'Reanudar el fondo' : 'Pausar el fondo'); bt.classList.toggle('para', parado); };
+      const lanza = () => { rueda = true; v.currentTime = 0; v.play().catch(e => { if (e.name !== 'AbortError') fuera(); }); };
+      v.onplaying = () => v.classList.add('on'); v.ontimeupdate = () => { if (v && v.duration - v.currentTime < 1) v.classList.remove('on'); };
+      v.onended = () => { rueda = false; desde = Date.now(); if (fotos.length < 2) setTimeout(fuera, 1300); }; v.onerror = fuera;
+      bt.type = 'button'; bt.className = 'hero-p'; rot(); bt.onclick = () => { parado = !parado; rot(); if (rueda) parado ? v.pause() : v.play().catch(() => {}); else desde = Date.now(); };
+      v.src = hero.dataset.fondo + (movil.matches ? '-m' : '') + '.mp4'; caja.insertBefore(v, br); hero.append(bt); v.lanza = lanza;
+      const ini = setInterval(() => { if (!v) return clearInterval(ini); const it = $('.intro'); if (!document.hidden && (!it || it.classList.contains('abre') || libre())) { clearInterval(ini); lanza(); } }, 120);
+    } else if (libre()) pincel();
+    new IntersectionObserver(es => { ve = es[0].isIntersecting; if (v && rueda && !parado) ve ? v.play().catch(() => {}) : v.pause(); }).observe(hero);
+    if (fotos.length > 1) setInterval(() => { if (!ve || rueda || parado || ocupado || !libre() || H.classList.contains('fijo') || Date.now() - desde < 7500) return; const n = (act + 1) % fotos.length; if (!n && v && !v.dataset.dos) { v.dataset.dos = 1; mostrar(0).then(() => setTimeout(() => v && !parado && v.lanza(), 5000)); } else mostrar(n); }, 1000);
   }
 
   /* ---------- menú y paletas ---------- */
@@ -217,6 +176,18 @@
     const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Anastasiia Hr//ES\r\nBEGIN:VEVENT\r\nUID:${z}@anastasiia-hr\r\nDTSTAMP:${z}T090000Z\r\nDTSTART;VALUE=DATE:${z}\r\nDTEND;VALUE=DATE:${iso(fin).replace(/-/g, '')}\r\nSUMMARY:Retoque de uñas con Anastasiia\r\nLOCATION:Calle Corta\\, 4\\, Valladolid\r\nBEGIN:VALARM\r\nTRIGGER:-P4D\r\nACTION:DISPLAY\r\nDESCRIPTION:Reservar retoque\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR`;
     $('.calc-r', ca).innerHTML = pas ? `Ya han pasado las tres semanas:<b>te tocaba el ${txt}</b><button type="button" class="btn" data-add="rel">Añadir un relleno a mi cita</button>` : `Tu retoque ideal:<b>${txt}</b><a class="btn" download="retoque-unas.ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}">Guardar en mi calendario</a> <a class="lnk" style="display:inline-flex;align-items:center" target="_blank" rel="noopener" href="${wa(`Hola Anastasiia, me toca retoque hacia el ${txt}. ¿Tienes hueco?`)}">Pedirlo por WhatsApp</a>`;
   }; }
+  /* ---------- ocasiones: días aconsejados, citas ya montadas y tarjeta regalo ---------- */
+  const pl = $('[data-plan]');
+  if (pl) { const f = $('input', pl), we = $('a', pl), base = we.href; f.min = iso(mad); pl.onsubmit = e => {
+    e.preventDefault(); const atras = (d, n) => { const p = new Date(d); p.setDate(p.getDate() - n); while (!lab(p)) p.setDate(p.getDate() - 1); return p; }, dia = new Date(f.value + 'T12:00'), cita = atras(dia, 2), D = { cita, prueba: atras(cita, 21), retoque: atras(cita, -21) }, tarde = iso(cita) < iso(mad), tx = d => d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('.oc-d', pl).hidden = tarde; $('.oc-tarde', pl).hidden = !tarde; we.hidden = false; we.href = base + encodeURIComponent(' ' + tx(tarde ? dia : cita));
+    $$('[data-d]', pl).forEach(l => { const d = D[l.dataset.d]; l.hidden = iso(d) < iso(mad); $('b', l).textContent = tx(d); });
+  }; }
+  $$('[data-pack]').forEach(b => b.onclick = () => { b.dataset.pack.split(' ').forEach(z => { const [k, n] = z.split(':'); if (!C[k]) anadir(k, +n, 1); }); abrir(); });
+  $$('[data-ir-a]').forEach(b => b.onclick = () => document.getElementById(b.dataset.irA).scrollIntoView({ behavior: quieto ? 'auto' : 'smooth' }));
+  const rg = $('[data-regalo]');
+  if (rg) { const v = { s: '', p: '…', m: '', d: '…' }, pinta = () => { const k = rg.s.value; v.s = S[k].n; $('.rg-pr b', rg).textContent = `${S[k].f ? 'desde ' : ''}${S[k].p}\u00a0€`; ['s', 'p', 'm', 'd'].forEach(z => $(`[data-r=${z}]`).textContent = z === 's' ? v.s : rg[z].value.trim() || v[z]); };
+    rg.oninput = pinta; pinta(); rg.onsubmit = e => { e.preventDefault(); const L = ['s', 'p', 'm', 'd'].map(z => z === 's' ? `• ${S[rg.s.value].n} (${$('.rg-pr b', rg).textContent})` : rg[z].value.trim() && `• ${$(`label[for=r${z}]`, rg).textContent}: ${rg[z].value.trim()}`).filter(Boolean); open($('a', rg).href + encodeURIComponent('\n' + L.join('\n')), '_blank', 'noopener'); }; }
   const fo = $('[data-form]'); if (fo) fo.onsubmit = e => { e.preventDefault(); const d = new FormData(fo); open(wa(`Hola Anastasiia, soy ${d.get('n')}. Me gustaría: ${d.get('s')}.${d.get('m') ? '\n' + d.get('m') : ''}`), '_blank', 'noopener'); };
 })();
 

@@ -1,71 +1,124 @@
-/* Probador sobre una mano real (fotos b41 y b42 de su Booksy). Geometría de cada uña: tools/manos.py. Precio según su tarifa. */
+/* Probador sobre fotos reales de sus trabajos. tools/unas.py separa en cada uña la luz (sombra y reflejos) del color; aquí solo se cambia el color. Precio según su tarifa. */
 (() => {
-  const $ = (s, c = document) => c.querySelector(s), { anadir, abrir, avisar, wa } = window.AHR;
-  const MANOS = JSON.parse($('#manos').textContent), NM = { morena: 'Смуглая кожа', clara: 'Светлая кожа' };
-  // forma: [nombre, largo natural, largo con extensión, perfil de anchura de la punta]
-  const FORMAS = {
-    almendra: ['Миндаль', 1.1, 1.5, u => Math.pow(1 - Math.pow(u, 1.75), .62)], oval: ['Овал', 1, 1.3, u => Math.pow(1 - Math.pow(u, 2.7), .5)],
-    cuadrada: ['Квадрат', 1, 1.34, u => (1 - .03 * u) * Math.pow(1 - Math.pow(u, 16), .2)], bailarina: ['Балерина', 1.12, 1.58, u => (1 - .46 * Math.pow(u, 1.25)) * Math.pow(1 - Math.pow(u, 26), .2)] };
-  const uña = (q, f, ext) => { // contorno real en la cutícula + punta de la forma elegida
-    const F = FORMAS[f], L = q.l * F[ext ? 2 : 1], A = [], B = [], n = q.w.length; q.w.forEach(([a, b], i) => { const y = 2.5 - (q.l * .55 + 2.5) * (i / (n - 1)) ** 2, k = 1.04; A.push([a * k, y]); B.push([b * k, y]); });
-    const [a0, b0] = q.w[n - 1], y0 = q.l * .55; for (let i = 1; i <= 26; i++) { const u = Math.sin(i / 26 * Math.PI / 2), w = F[3](u) * 1.04, y = -(y0 + (L - y0) * u); A.push([a0 * w, y]); B.push([b0 * w, y]); }
-    [A, B].forEach(S => { for (let v = 0; v < 14; v++) { const o = S.map(p => p[0]); for (let i = 5; i < S.length - 12; i++) { const h = (S[i][1] - S[i - 1][1]) / (S[i + 1][1] - S[i - 1][1]); S[i][0] = o[i] * .4 + .6 * (o[i - 1] + (o[i + 1] - o[i - 1]) * h); } } }); // sin quiebros en la unión
-    const P = A.concat(B.reverse()), m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], g = v => v.toFixed(1); let d = 'M' + m(P[P.length - 1], P[0]).map(g); P.forEach((p, i) => d += `Q${p.map(g)} ${m(p, P[(i + 1) % P.length]).map(g)}`); return [d + 'Z', L]; };
+  const $ = (s, c = document) => c.querySelector(s), { anadir, abrir, avisar, wa } = window.AHR, T = 1280, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const FORMAS = { almendra: 'Миндаль', redonda: 'Круглая', cuadrada: 'Квадрат', larga: 'Длинный квадрат', corta: 'Короткая' }, CAMA = { almendra: '#e2b0a4', redonda: '#e6b3a8', cuadrada: '#e0b3a2', larga: '#dcb3a4', corta: '#c98f7c' };
   const COL = { 'Классический красный': '#c4161c', 'Вишнёвый': '#8f1226', 'Бордо': '#571527', 'Фуксия': '#da2f7a', 'Розовая жвачка': '#f08cb4', 'Пудровый': '#e7b3ae', 'Нюд': '#e6c4b2', 'Молочный': '#f7efec', 'Белый': '#ffffff', 'Коралловый': '#f4674f', 'Оранжевый': '#f28a1c', 'Жёлтый': '#f6dc4b', 'Тёмно-зелёный': '#1f5a3a', 'Мятный': '#a7dcc4', 'Небесно-голубой': '#82c4ec', 'Ярко-синий': '#2743c4', 'Ночной синий': '#1c2350', 'Лиловый': '#b99ad8', 'Фиолетовый': '#6b2f86', 'Чёрный': '#17141a' };
   const ACA = { brillo: 'Однотонный', francesa: 'Френч', difuminado: 'Омбре', gato: 'Кошачий глаз', purpurina: 'Блёстки' }, DIB = { nada: 'Без рисунка', lunares: 'Точки', corazon: 'Сердца', flor: 'Цветок', copo: 'Снежинка', leopardo: 'Леопард', oro: 'Поталь' };
   const BASE = { 'mr-con': ['Мои ногти', 22], 'mr-niv': ['Мои ногти с укреплением', 30], ext: ['Наращивание гелем', 40] };
   const u = (c, a = 'brillo', d = 'nada') => ({ c, a, d });
-  const IDEAS = [['Сердца', 'b10', 'almendra', 'mr-con', [u('Вишнёвый'), u('Белый', 'brillo', 'corazon'), u('Розовая жвачка'), u('Вишнёвый')]], ['Рождество', 'b35', 'oval', 'mr-con', [u('Вишнёвый'), u('Вишнёвый', 'brillo', 'copo'), u('Вишнёвый'), u('Вишнёвый', 'brillo', 'copo')]], ['Кошачий глаз', 'b34', 'cuadrada', 'ext', Array.from({ length: 4 }, () => u('Тёмно-зелёный', 'gato'))], ['Точки', 'b39', 'almendra', 'mr-niv', [u('Молочный'), u('Молочный', 'brillo', 'lunares'), u('Молочный'), u('Молочный', 'brillo', 'lunares')]], ['Френч с цветком', 'b22', 'almendra', 'ext', [u('Оранжевый', 'francesa'), u('Оранжевый', 'francesa'), u('Нюд', 'brillo', 'flor'), u('Оранжевый', 'francesa')]]];
-  document.querySelectorAll('[data-muestrario]').forEach((M, mi) => {
-    const svg = $('svg', M); let sel = -1, st = { mano: 'morena', forma: 'almendra', base: 'ext', U: [u('Фуксия'), u('Фуксия'), u('Молочный', 'brillo', 'flor'), u('Фуксия')] };
-    const osc = h => parseInt(h.slice(1, 3), 16) * .3 + parseInt(h.slice(3, 5), 16) * .59 + parseInt(h.slice(5), 16) * .11 < 130;
-    const dib = (d, c, L) => { const e = L / 165, k = osc(c) ? '#fff' : '#8f1226', P = [[-14, -34], [13, -54], [-10, -78], [14, -100], [-4, -124], [2, -14]].map(p => [p[0], p[1] * e]);
-      if (d === 'lunares') return P.concat([[20, -24 * e], [-22, -56 * e], [-20, -104 * e], [18, -78 * e]]).map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4.6" fill="${k}"/>`).join('');
-      if (d === 'corazon') return [-32, -70, -108].map(y => `<path transform="translate(0 ${y * e}) rotate(180) scale(${.7 + .3 * e})" d="M0 11C-17-1-12-14-5-13Q0-12 0-7Q0-12 5-13C12-14 17-1 0 11Z" fill="${osc(c) ? '#ffd6e2' : '#c4161c'}"/>`).join('');
-      if (d === 'flor') return [[3, -56, 1.05], [-13, -104, .62]].map(([x, y, s]) => `<g transform="translate(${x} ${y * e}) scale(${s})">${[0, 72, 144, 216, 288].map(a => `<ellipse rx="7" ry="12" cy="-12" transform="rotate(${a})" fill="${osc(c) ? '#fff' : '#ef6a8f'}"/>`).join('')}<circle r="5" fill="#f2b632"/></g>`).join('');
-      if (d === 'copo') return [[0, -72, .95], [15, -28, .45], [-13, -120, .42]].map(([x, y, s]) => `<g transform="translate(${x} ${y * e}) scale(${s})" stroke="${osc(c) ? '#fff' : '#5a93c8'}" stroke-width="2.6" stroke-linecap="round">${[0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a})" d="M0 0V-24M0-15l-6-6M0-15l6-6"/>`).join('')}</g>`).join('');
-      if (d === 'leopardo') return P.concat([[20, -30 * e], [-22, -100 * e]]).map((p, i) => `<path transform="translate(${p}) rotate(${i * 57})" d="M-7 2Q-7-7 1-6M5-3Q7 5-1 6" stroke="#1b1216" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="#8a4b2a" opacity=".7"/>`).join('');
-      if (d === 'oro') return P.map((p, i) => `<path transform="translate(${p[0] * .9} ${p[1]}) rotate(${i * 48}) scale(${.7 + i % 3 * .35})" d="M-8-3L-1-8L7-4L9 3L1 7L-6 5Z" fill="#dba93a"/><path transform="translate(${p[0] * .9} ${p[1]})" d="M-3-2L2-4L3 0Z" fill="#fbe6a4"/>`).join(''); return ''; };
-    const pinta = () => {
-      const lg = (id, st, x = 1, y = 0) => `<linearGradient id="${id}${mi}" x1="0" y1="0" x2="${x}" y2="${y}">${st.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</linearGradient>`, ext = st.base === 'ext';
-      let s = `<defs>${lg('vo', [[0, '#000', .42], [.13, '#000', .1], [.32, '#fff', .12], [.6, '#fff', .03], [.86, '#000', .12], [1, '#000', .46]])}${lg('pu', [[0, '#fff', .2], [.3, '#fff', 0], [.8, '#000', 0], [1, '#000', .2]], 0, 1)}<filter id="so${mi}" x="-60%" y="-40%" width="220%" height="200%"><feGaussianBlur stdDeviation="7"/></filter><filter id="b1${mi}" x="-60%" y="-30%" width="220%" height="160%"><feGaussianBlur stdDeviation="2.6"/></filter><filter id="b2${mi}" x="-60%" y="-30%" width="220%" height="160%"><feGaussianBlur stdDeviation=".9"/></filter></defs><image href="../assets/img/mano-${st.mano}.webp" width="980" height="840"/>`;
-      MANOS[st.mano].forEach((q, i) => { const n = st.U[i], c = COL[n.c], id = `${mi}${i}`, [F, L] = uña(q, st.forma, ext), R = f => `<rect x="-60" y="${-L - 20}" width="120" height="${L + 50}" fill="${f}"/>`, nat = st.mano === 'morena' ? '#dcaea2' : '#f0cdc3', cl = osc(c), sy = L * .62; let r;
-        if (n.a === 'francesa') r = R(nat) + `<path d="M-60 ${-L - 20}H60V${-sy + 9}Q0 ${-sy - 34} -60 ${-sy + 9}Z" fill="${c}"/>`;
-        else if (n.a === 'difuminado') r = `<linearGradient id="di${id}" x1="0" x2="0" y1="0" y2="1"><stop offset=".2" stop-color="${c}"/><stop offset=".74" stop-color="${nat}"/></linearGradient>` + R(`url(#di${id})`);
-        else r = R(c);
-        if (n.a === 'gato') r += `<linearGradient id="ga${id}" x1="0" y1=".25" x2="1" y2=".7"><stop offset=".12" stop-color="#000" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#fff" stop-opacity=".66"/><stop offset=".6" stop-color="#fff" stop-opacity=".1"/><stop offset=".9" stop-color="#000" stop-opacity=".55"/></linearGradient>` + R(`url(#ga${id})`);
-        if (n.a === 'purpurina' || n.a === 'gato') { let g = ''; for (let k = 0; k < (n.a === 'gato' ? 70 : 170); k++) { const az = v => { const z = Math.sin((k + 1) * v) * 43758.5; return z - Math.floor(z); }, x = az(12.9898) * 84 - 42, y = 4 - az(78.233) * (L + 6); g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${n.a === 'gato' ? .6 : .7 + k % 4 * .45}" fill="${['#fff', '#ffe7a8', '#ffd3e6'][k % 3]}" opacity="${.4 + k % 5 * .12}"/>`; } r += g; }
-        const brillo = cl ? .92 : .98;
-        s += `<g tabindex="0" role="button" data-u="${i}" aria-label="Ноготь ${i + 1}: ${n.c}, ${ACA[n.a]}${n.d !== 'nada' ? ', ' + DIB[n.d] : ''}" aria-pressed="${sel === i}" transform="translate(${q.x} ${q.y}) rotate(${q.a}) scale(${q.e})"><clipPath id="cl${id}"><path d="${F}"/></clipPath><path d="${F}" fill="#12060a" opacity=".5" filter="url(#so${mi})" transform="translate(-3 -5)"/><path d="${F}" fill="none" stroke="#3a1210" stroke-opacity=".45" stroke-width="2.4" filter="url(#b2${mi})"/><g clip-path="url(#cl${id})">${r}${dib(n.d, n.a === 'francesa' || n.a === 'difuminado' ? '#f1cfc6' : c, L)}${R(`url(#vo${mi})`)}${R(`url(#pu${mi})`)}
-<path d="M-17 ${-L * .1}C-23 ${-L * .4} -20 ${-L * .68} -11 ${-L * .84}C-10 ${-L * .6} -9 ${-L * .3} -8 ${-L * .1}Z" fill="#fff" opacity="${cl ? .34 : .5}" filter="url(#b1${mi})"/><path d="M-12 ${-L * .3}C-15.5 ${-L * .4} -14.5 ${-L * .52} -10.5 ${-L * .6}C-8.5 ${-L * .5} -8.5 ${-L * .38} -12 ${-L * .3}Z" fill="#fff" opacity="${brillo}" filter="url(#b2${mi})"/><path d="M22 ${-L * .16}Q27 ${-L * .45} 21 ${-L * .7}" stroke="#fff" stroke-opacity=".3" stroke-width="3" fill="none" filter="url(#b1${mi})"/><path d="${F}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.6"/></g>${sel === i ? `<path d="${F}" fill="none" stroke="#fff" stroke-width="7"/><path d="${F}" fill="none" stroke="#2e0d1b" stroke-width="3"/>` : ''}</g>`; });
-      svg.innerHTML = s;
-      const v = sel < 0 ? st.U[0] : st.U[sel], bot = (g, O, act, tx) => $(`[data-g=${g}]`, M).innerHTML = Object.keys(O).map(k => `<button type="button" data-k="${k}" aria-pressed="${act === k}"${g === 'color' ? ` style="--c:${O[k]}" aria-label="${k}" title="${k}"` : ''}>${g === 'color' ? '' : tx(O[k])}</button>`).join('');
-      bot('mano', NM, st.mano, x => x); bot('forma', FORMAS, st.forma, x => x[0]); bot('color', COL, v.c); bot('acabado', ACA, v.a, x => x); bot('dibujo', DIB, v.d, x => x); bot('base', BASE, st.base, x => `${x[0]}, ${x[1]} €`);
-      const nd = st.U.filter(x => x.d !== 'nada').length * 2, fran = st.U.some(x => x.a === 'francesa'), soloF = fran && st.base === 'mr-con'; st.p = soloF ? 25 + nd * 2 : BASE[st.base][1] + (fran ? 5 : 0) + nd * 2; st.nd = nd; st.k = soloF ? 'mr-fr' : st.base; st.fr = fran;
+  const IDEAS = [['Сердца', 'b10', 'almendra', 'ext', [u('Вишнёвый'), u('Белый', 'brillo', 'corazon'), u('Розовая жвачка'), u('Вишнёвый')]], ['Рождество', 'b35', 'redonda', 'mr-con', [u('Вишнёвый', 'purpurina'), u('Вишнёвый', 'brillo', 'copo'), u('Вишнёвый', 'purpurina'), u('Вишнёвый', 'purpurina')]], ['Кошачий глаз', 'b34', 'larga', 'ext', Array.from({ length: 5 }, () => u('Тёмно-зелёный', 'gato'))], ['Точки', 'b39', 'almendra', 'ext', [u('Молочный'), u('Молочный', 'brillo', 'lunares'), u('Молочный'), u('Молочный', 'brillo', 'lunares')]], ['Френч с цветком', 'b22', 'almendra', 'ext', [u('Оранжевый', 'francesa'), u('Оранжевый', 'francesa'), u('Нюд', 'brillo', 'flor'), u('Оранжевый', 'francesa')]]];
+
+  /* ---------- color en luz lineal ---------- */
+  const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, rgb = h => [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+  const TONO = new Uint8ClampedArray(4097); for (let i = 0; i <= 4096; i++) { let v = i / 4096 * 1.6; v = v > .72 ? .72 + .28 * (1 - Math.exp(-(v - .72) / .28)) : v; TONO[i] = 255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055); }
+  const az = (x, y) => { let h = Math.imul(x * 1024 | 0, 374761393) ^ Math.imul(y * 1024 | 0, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); h = Math.imul(h ^ h >>> 15, 2246822519); return ((h ^ h >>> 16) >>> 0) / 4294967296; }, paso = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const ruido = (x, y) => { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g); return (az(i, j) * (1 - a) + az(i + 1, j) * a) * (1 - b) + (az(i, j + 1) * (1 - a) + az(i + 1, j + 1) * a) * b; };
+  const claro = h => { const c = rgb(h); return c[0] * .21 + c[1] * .72 + c[2] * .07 > .22; };
+
+  /* ---------- carga de cada mano ---------- */
+  const imagen = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = s; }), MAN = {};
+  const guion = k => new Promise((ok, no) => { const s = document.createElement('script'); s.src = `../assets/js/unas-${k}.js`; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const mano = k => MAN[k] = MAN[k] || (async () => {
+    const [foto] = await Promise.all([imagen(`../assets/img/unas-${k}.webp`), window.UNAS && UNAS[k] || guion(k)]), D = UNAS[k];
+    const U = await Promise.all(D.u.map(async q => {
+      const im = await imagen(q.m), c = document.createElement('canvas'), { w, h } = q, n = w * h; c.width = w; c.height = h * 3; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const p = x.getImageData(0, 0, w, h * 3).data;
+      const S = new Float32Array(n), E = new Float32Array(n), A = new Uint8Array(n), X = new Float32Array(n), V = new Float32Array(n), B = q.b, K = B.length - 1;
+      let me = 0; B.forEach(b => me = Math.max(me, (b[1] - b[0]) / 2));
+      for (let i = 0; i < n; i++) {
+        const s = p[i * 4] / 255, e = p[(i + n) * 4] / 255; S[i] = s * s * 2.5; E[i] = e * e; A[i] = p[(i + 2 * n) * 4];
+        if (!A[i]) continue; const dx = q.x + i % w - q.o[0], dy = q.y + (i / w | 0) - q.o[1], v = (dx * q.a[0] + dy * q.a[1]) / q.l, l = -dx * q.a[1] + dy * q.a[0], f = Math.min(K, Math.max(0, (v - .015) / .97 * K)), j = Math.min(K - 1, f | 0), t = f - j;
+        const a = B[j][0] * (1 - t) + B[j + 1][0] * t, b = B[j][1] * (1 - t) + B[j + 1][1] * t; X[i] = Math.asin(Math.max(-1, Math.min(1, (l - (a + b) / 2) / me)) * .94) / 1.2226; V[i] = v; // la uña es un cilindro: el dibujo se curva en los lados
+      }
+      return { ...q, S, E, A, X, V, alto: q.l / me, sube: q.a[1] < 0 };
+    }));
+    return { foto, U, ex: D.ex };
+  })();
+
+  /* ---------- dibujos a mano, en plano; después se curvan sobre la uña ---------- */
+  const R = 170; // píxeles de la textura por medio ancho de uña
+  const dibujo = (d, c, q, i) => {
+    if (d === 'nada') return null; const cv = document.createElement('canvas'), W = cv.width = R * 2, H = cv.height = Math.round(R * q.alto), x = cv.getContext('2d', { willReadFrequently: true }), cl = claro(c); let n = i * 17 + 3; const al = (a = 0, b = 1) => a + (b - a) * az(++n, 7.3);
+    x.lineCap = x.lineJoin = 'round'; const en = (px, py, s, g, f) => { x.save(); x.translate(R + px * R, (q.sube ? 1 - py : py) * H); x.rotate(g); x.scale(s, s); f(); x.restore(); };
+    const radial = (r, L) => { const g = x.createRadialGradient(-r * .2, -r * .25, r * .05, 0, 0, r); L.forEach(([o, k]) => g.addColorStop(o, k)); return g; };
+    if (d === 'lunares') { const k = cl ? '#7a0f22' : '#fff', F = Math.max(5, Math.round(q.alto * 2.6)); for (let f = 0; f < F; f++) for (let j = -2; j <= 2; j++) { const px = (j + (f % 2 ? .5 : 0)) * .5 + al(-.03, .03), r = al(.86, 1.12) * 15; en(px, (f + .55) / F + al(-.008, .008), 1, al(0, 3), () => { x.beginPath(); x.ellipse(0, 0, r, r * al(.93, 1), 0, 0, 7); x.fillStyle = k; x.fill(); }); } }
+    if (d === 'corazon') { const k = cl ? ['#d3183a', '#a50f2b'] : ['#ffdbe6', '#f7b4c8'], F = Math.max(2, Math.round(q.alto * 1.05)); for (let f = 0; f < F; f++) en(al(-.05, .05), (f + .62) / (F + .25), .92 - f * .05, al(-.16, .16), () => { x.beginPath(); x.moveTo(0, 62); x.bezierCurveTo(-26, 34, -74, 12, -70, -28); x.bezierCurveTo(-66, -64, -16, -66, 0, -26); x.bezierCurveTo(16, -66, 66, -64, 70, -28); x.bezierCurveTo(74, 12, 26, 34, 0, 62); x.fillStyle = radial(110, [[0, k[0]], [1, k[1]]]); x.fill(); }); }
+    if (d === 'flor') { // flor a una pincelada: cada pétalo son muchas cerdas cargadas de pintura
+      const k = cl ? [[214, 72, 112], [244, 168, 190], [255, 236, 241]] : [[240, 176, 194], [255, 233, 238], [255, 255, 255]], mez = (a, b, t) => a.map((v, z) => v + (b[z] - v) * t | 0);
+      const petalo = (L, A) => { x.save(); x.shadowColor = 'rgba(60,8,26,.3)'; x.shadowBlur = 6; x.shadowOffsetY = 2; for (let z = 0; z < 44; z++) { const t = z < 9 ? (z / 8 - .5) * 1.6 : al(-1, 1), pu = L * (1 - .3 * t * t) * al(.93, 1.02), tono = al(.0, 1), c1 = mez(k[0], k[1], tono * .5), c2 = mez(k[1], k[2], .25 + tono * .75), g = x.createLinearGradient(0, 0, 0, -pu); g.addColorStop(0, `rgb(${c1})`); g.addColorStop(.42, `rgb(${mez(c1, c2, .75)})`); g.addColorStop(1, `rgb(${c2})`); x.strokeStyle = g; x.lineWidth = z < 9 ? A * .3 : al(1.5, 5); x.globalAlpha = z < 9 ? 1 : al(.35, .9); if (z === 9) x.shadowColor = 'transparent'; x.beginPath(); x.moveTo(t * 3, -7); x.bezierCurveTo(t * A * .75, -L * .34, t * A * 1.02, -L * .7, t * A * .62, -pu); x.stroke(); } x.restore(); };
+      const flor = (px, py, s, g) => en(px, py, s, g, () => { const o = [0, 2, 4, 1, 3]; o.forEach(p => { x.save(); x.rotate(p * 1.2566 + al(-.1, .1)); petalo(al(84, 100), al(38, 45)); x.restore(); }); for (let p = 0; p < 9; p++) { const a = p * 2.4, r = p * 1.9; x.save(); x.translate(Math.cos(a) * r, Math.sin(a) * r); x.beginPath(); x.arc(0, 0, 6.2, 0, 7); x.fillStyle = radial(7, [[0, '#fff3c4'], [.35, '#e9b23a'], [1, '#8a5410']]); x.shadowColor = 'rgba(50,20,0,.5)'; x.shadowBlur = 3; x.shadowOffsetY = 1.5; x.fill(); x.restore(); } });
+      const suelto = (px, py, s, g) => en(px, py, s, g, () => petalo(78, 26)), z = i % 2 ? -1 : 1;
+      flor(.16 * z, .4, 1.02, al(0, 6)); suelto(-.5 * z, .22, .62, -.9 * z); suelto(-.62 * z, .56, .6, -1.9 * z); if (q.alto > 1.9) { flor(-.2 * z, .78, .58, al(0, 6)); suelto(.42 * z, .69, .55, .9 * z); }
+      for (let p = 0; p < 6; p++) en((-.55 + p * .05) * z + al(-.05, .05), .3 + p * .062, 1, 0, () => { x.beginPath(); x.arc(0, 0, 5.4 - p * .5, 0, 7); x.fillStyle = `rgb(${k[cl ? 0 : 2]})`; x.fill(); }); }
+    if (d === 'copo') { const k = cl ? '#5a93c8' : '#fff'; const copo = (px, py, s, g) => en(px, py, s, g, () => { x.strokeStyle = x.fillStyle = k; for (let p = 0; p < 6; p++) { x.save(); x.rotate(p * Math.PI / 3); x.lineWidth = 7; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -80); x.stroke(); x.lineWidth = 5.5; [[34, 19], [56, 15]].forEach(([y, l]) => { x.beginPath(); x.moveTo(-l, -y - l * .8); x.lineTo(0, -y); x.lineTo(l, -y - l * .8); x.stroke(); }); x.beginPath(); x.arc(0, -86, 6.5, 0, 7); x.fill(); x.restore(); } }); const z = i % 2 ? -1 : 1; copo(.14 * z, .42 + i % 3 * .05, 1, .2 + i); if (q.alto > 1.9) copo(-.34 * z, .8, .5, .5 + i); for (let p = 0; p < 9; p++) en(((p * .618) % 1 - .5) * 1.5, .12 + p * .093, 1, 0, () => { x.beginPath(); x.arc(0, 0, al(5, 9), 0, 7); x.fillStyle = k; x.fill(); }); }
+    if (d === 'leopardo') { // manchas irregulares, repartidas sin pisarse
+      const P = []; for (let z = 0; z < 900 && P.length < q.alto * 12; z++) { const p = [al(-.96, .96), al(.01, .99), al(.62, 1.2)]; if (P.every(o => Math.hypot((o[0] - p[0]) * R, (o[1] - p[1]) * H) > 34 * (o[2] + p[2]) * 1.02)) P.push(p); }
+      P.forEach(([px, py, s]) => en(px, py, s, al(0, 6.3), () => { const f = [al(0, 6), al(0, 6), al(0, 6)], rad = a => 1 + .17 * Math.sin(a * 2 + f[0]) + .11 * Math.sin(a * 3 + f[1]) + .06 * Math.sin(a * 5 + f[2]), tr = (a, b, r) => { for (let t = 0; t <= 18; t++) { const v = a + (b - a) * t / 18; x.lineTo(Math.cos(v) * r * rad(v) * 1.18, Math.sin(v) * r * rad(v)); } };
+        if (s > .74) { x.beginPath(); tr(0, 6.283, 19); x.fillStyle = `rgba(${140 + al(0, 30) | 0},84,40,.78)`; x.fill(); } x.fillStyle = '#1d100c'; const a0 = al(0, 6), n = s > .74 ? 2 + (al() > .5) : 1; for (let z = 0; z < n; z++) { const a = a0 + z * 6.283 / n + al(-.15, .15), b = a + 6.283 / n * al(.62, .82); x.beginPath(); tr(a, b, al(28, 32)); tr(b, a, al(15, 20)); x.closePath(); x.lineWidth = 5; x.strokeStyle = '#1d100c'; x.stroke(); x.fill(); } })); }
+    if (d === 'oro') for (let p = 0; p < 15; p++) { const t = al(), py = .04 + t * .9; en(al(-.72, .72), py, al(.35, 1.15) * (p % 4 ? .7 : 1.15), al(0, 6.3), () => { const L = Array.from({ length: 11 }, (_, j) => [Math.cos(j * .571) * al(15, 46), Math.sin(j * .571) * al(11, 32)]); x.save(); x.beginPath(); L.forEach(v => x.lineTo(...v)); x.closePath(); x.clip(); for (let j = 0; j < 26; j++) { x.beginPath(); const a = al(-48, 48), b = al(-34, 34); x.moveTo(a, b); x.lineTo(a + al(-34, 34), b + al(-28, 28)); x.lineTo(a + al(-34, 34), b + al(-28, 28)); x.fillStyle = j ? ['#8a5a12', '#c98f25', '#e9b94a', '#fff0b8', '#b87c1c', '#f7d987'][al(0, 6) | 0] : '#cf9a2f'; if (!j) x.fillRect(-60, -60, 120, 120); x.fill(); } x.restore(); }); }
+    const p = x.getImageData(0, 0, W, H).data, L = new Float32Array(W * H * 4); for (let j = 0; j < p.length; j += 4) { L[j] = lin(p[j] / 255); L[j + 1] = lin(p[j + 1] / 255); L[j + 2] = lin(p[j + 2] / 255); L[j + 3] = p[j + 3] / 255; } return { L, W, H, metal: d === 'oro' };
+  };
+
+  /* ---------- una uña, píxel a píxel ---------- */
+  const esmalta = (q, n, i, k, ex) => {
+    const { w, h, S, E, A, X, V } = q, sal = new ImageData(w, h), o = sal.data, C = rgb(COL[n.c]), N = rgb(CAMA[k]), D = dibujo(n.d, n.a === 'francesa' || n.a === 'difuminado' ? CAMA[k] : COL[n.c], q, i), h2 = q.alto, sm = k === 'corta' || k === 'redonda' ? .05 : 0;
+    const mt = Math.max(...C), vivo = C.map(v => v / mt * .75 + .25);
+    for (let y = 0, j = 0; y < h; y++) for (let x = 0; x < w; x++, j++) {
+      const a = A[j]; if (!a) continue; const u = X[j], v = V[j], s = S[j] * ex; let r = C[0], g = C[1], b = C[2], e = E[j], m = 1, br = 0;
+      if (n.a === 'francesa' || n.a === 'difuminado') {
+        const lu = 1 + .16 * paso(.2, .1, v + u * u * .12), ca = .93 + .1 * paso(.3, .8, v), nr = N[0] * lu * ca, ng = N[1] * lu * ca, nb = N[2] * lu * ca, t = n.a === 'francesa' ? paso(-.008, .008, v - (.79 + sm - .2 * u * u - .1 * u ** 4)) : paso(.3, .98, v + (ruido(u * 26, v * h2 * 26) - .5) * .09);
+        r = nr + (r - nr) * t; g = ng + (g - ng) * t; b = nb + (b - nb) * t; if (n.a === 'francesa') m = 1 - .13 * Math.exp(-(((v - (.783 + sm - .2 * u * u - .1 * u ** 4)) / .012) ** 2));
+      } else if (n.a === 'gato') { // polvo magnético: franja de luz con grano muy fino
+        const d = (u * .62 + (v - .5) * h2 * .5 + .12 * Math.sin(v * 5 + 1)) / .3, f = Math.exp(-d * d), gr = az(x + q.x, y + q.y), gr2 = ruido(u * 60, v * h2 * 60); m = .2 + f * (1.15 + gr * .9 + gr2 * .5) + gr * .1; br = f * (.035 + (gr > .9 ? .22 : gr * .05)); r = r * m + vivo[0] * br; g = g * m + vivo[1] * br; b = b * m + vivo[2] * br; m = 1;
+      } else if (n.a === 'purpurina') { // cada escama refleja según su inclinación
+        let z = 0, ti = 0; for (const [es, pe, co] of [[34, 1, .86], [62, .6, .8]]) { const cx = u * es, cy = v * h2 * es, ix = Math.floor(cx), iy = Math.floor(cy), g1 = az(ix + es, iy), fx = cx - ix - .5 + (az(ix, iy + es) - .5) * .4, fy = cy - iy - .5 + (az(ix + 9, iy) - .5) * .4, di = Math.max(0, 1 - (fx * fx + fy * fy) * 3.4); z += (g1 - .45) * di * pe * .75; if (g1 > co) ti += (g1 - co) / (1 - co) * di * pe; }
+        m = .8 + z; br = ti * .55; r = r * m + vivo[0] * br; g = g * m + vivo[1] * br; b = b * m + vivo[2] * br; m = 1;
+      }
+      if (D) { const px = Math.min(D.W - 2, Math.max(1, ((q.sube ? u : -u) + 1) * R)), py = Math.min(D.H - 2, Math.max(1, (q.sube ? 1 - v : v) * D.H)), ix = px | 0, iy = py | 0, fx = px - ix, fy = py - iy, p = (iy * D.W + ix) * 4, w4 = D.W * 4, L = D.L, c0 = (1 - fx) * (1 - fy), c1 = fx * (1 - fy), c2 = (1 - fx) * fy, c3 = fx * fy, t = L[p + 3] * c0 + L[p + 7] * c1 + L[p + w4 + 3] * c2 + L[p + w4 + 7] * c3;
+        const al2 = L[Math.max(3, p - w4 * 3 - 9)] || 0, al3 = L[Math.min(L.length - 1, p + w4 * 3 + 15)] || 0; m *= 1 + (al3 - al2) * .13; // capa de pintura con un poco de relieve
+        if (t > .003) { const q0 = c0 * L[p + 3], q1 = c1 * L[p + 7], q2 = c2 * L[p + w4 + 3], q3 = c3 * L[p + w4 + 7], f = z => (L[p + z] * q0 + L[p + 4 + z] * q1 + L[p + w4 + z] * q2 + L[p + w4 + 4 + z] * q3) / t; r += (f(0) - r) * t; g += (f(1) - g) * t; b += (f(2) - b) * t; if (D.metal) e *= 1 + .5 * t; } }
+      const l = s * m * .93 * (1 - .16 * u ** 4), am = .006 * s, gr = (az(x * 1.7 + q.x, y * 1.3 + q.y) - .5) * .012, F = c => { const z = (c * l + e + am) * (1 + gr * 3) * 2560; return TONO[z > 4096 ? 4096 : z < 0 ? 0 : z | 0]; }, p = j * 4;
+      o[p] = F(r); o[p + 1] = F(g); o[p + 2] = F(b); o[p + 3] = a;
+    }
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(sal, 0, 0); return c;
+  };
+
+  document.querySelectorAll('[data-muestrario]').forEach(M => {
+    const svg = $('svg', M), cv = $('canvas', M), cx = cv.getContext('2d'); let sel = -1, st = { forma: 'almendra', base: 'ext', U: [u('Вишнёвый'), u('Молочный', 'brillo', 'flor'), u('Вишнёвый'), u('Вишнёвый', 'francesa')] }, H = null, capas = [], vuelta = 0, anim = 0;
+    const lienzo = () => { cx.drawImage(H.foto, 0, 0, T, T); capas.forEach((c, i) => cx.drawImage(c.c, H.U[i].x, H.U[i].y)); };
+    const barrido = cam => { // el color nuevo avanza de la cutícula a la punta
+      cancelAnimationFrame(anim); if (quieto || !cam.length) return lienzo(); const t0 = performance.now(), aux = document.createElement('canvas'), ax = aux.getContext('2d');
+      const f = t => { const p = Math.min(1, (t - t0) / 520), z = p * p * (3 - 2 * p); lienzo(); if (p < 1) { cam.forEach(([i, ant]) => { const q = H.U[i], ox = q.o[0] - q.x, oy = q.o[1] - q.y, d = q.l * (z * 1.3 - .15), s = q.l * .16; aux.width = q.w; aux.height = q.h; ax.drawImage(ant, 0, 0); ax.globalCompositeOperation = 'destination-in'; const g = ax.createLinearGradient(ox + q.a[0] * (d - s), oy + q.a[1] * (d - s), ox + q.a[0] * (d + s), oy + q.a[1] * (d + s)); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000'); ax.fillStyle = g; ax.fillRect(0, 0, q.w, q.h); cx.drawImage(aux, q.x, q.y); }); anim = requestAnimationFrame(f); } };
+      anim = requestAnimationFrame(f); };
+    const pinta = async () => {
+      const mia = ++vuelta, k = st.forma; let otra;
+      const v = sel < 0 ? st.U[0] : st.U[sel], bot = (g, O, act, tx) => $(`[data-g=${g}]`, M).innerHTML = Object.keys(O).map(k => `<button type="button" data-k="${k}" aria-pressed="${act === k}"${g === 'color' ? ` style="--c:${O[k]}" aria-label="${k}" title="${k}"` : ''}>${g === 'color' ? '' : tx(O[k], k)}</button>`).join('');
+      bot('forma', FORMAS, st.forma, (x, k) => `<img src="../assets/img/unas-${k}-s.webp" width="52" height="52" alt="">${x}`); bot('color', COL, v.c); bot('acabado', ACA, v.a, x => x); bot('dibujo', DIB, v.d, x => x); bot('base', BASE, st.base, x => `${x[0]}, ${x[1]} €`);
+      const nd = st.U.slice(0, 5).filter(x => x.d !== 'nada').length * 2, fran = st.U.some(x => x.a === 'francesa'), soloF = fran && st.base === 'mr-con'; st.p = soloF ? 25 + nd * 2 : BASE[st.base][1] + (fran ? 5 : 0) + nd * 2; st.nd = nd; st.k = soloF ? 'mr-fr' : st.base; st.fr = fran;
       $('[data-mu-d]', M).textContent = [BASE[st.base][0], fran && 'френч', nd && `ногтей с рисунком: ${nd}`].filter(Boolean).join(', '); $('[data-mu-p]', M).textContent = `от ${st.p} €`;
-      $('.mu-ay', M).innerHTML = sel < 0 ? 'Вы красите все четыре. Коснитесь ногтя, чтобы изменить только его.' : `Вы красите ноготь ${sel + 1}. <button type="button" class="lnk" data-todas>Снова красить все</button>`;
+      $('.mu-ay', M).innerHTML = sel < 0 ? 'Вы красите все ногти. Коснитесь ногтя, чтобы изменить только его.' : `Вы красите ноготь ${sel + 1}. <button type="button" class="lnk" data-todas>Снова красить все</button>`;
+      if (!H || H.k !== k) { otra = true; let h; try { h = await mano(k); } catch { return avisar('Не удалось загрузить фото. Попробуйте ещё раз.'); } if (mia !== vuelta) return; H = h; H.k = k; capas = []; }
+      const n = H.U.length; if (st.U.length !== n) { st.U = Array.from({ length: n }, (_, i) => st.U[i] || { ...st.U[0] }); return pinta(); } if (sel >= n) sel = -1;
+      const cam = []; st.U.forEach((x, i) => { const id = [k, x.c, x.a, x.d].join(); if (!capas[i] || capas[i].id !== id) { const a = capas[i]; capas[i] = { id, c: esmalta(H.U[i], x, i, k, H.ex) }; a && cam.push([i, a.c]); } });
+      svg.innerHTML = H.U.map((q, i) => { const n = st.U[i]; return `<polygon points="${q.p}" tabindex="0" role="button" data-u="${i}" aria-label="Ноготь ${i + 1}: ${n.c}, ${ACA[n.a]}${n.d !== 'nada' ? ', ' + DIB[n.d] : ''}" aria-pressed="${sel === i}"/>`; }).join('');
+      M.classList.add('lista'); if (otra) { cancelAnimationFrame(anim); lienzo(); } else barrido(cam);
     };
-    const eleg = i => { sel = sel === i ? -1 : i; pinta(); const g = $(`[data-u="${sel < 0 ? i : sel}"]`, svg); g && g.focus({ preventScroll: true }); };
+    const eleg = async i => { sel = sel === i ? -1 : i; await pinta(); const g = $(`[data-u="${sel < 0 ? i : sel}"]`, svg); g && g.focus({ preventScroll: true }); };
     svg.addEventListener('click', e => { const g = e.target.closest('[data-u]'); if (g) eleg(+g.dataset.u); });
     svg.addEventListener('keydown', e => { const g = e.target.closest('[data-u]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); eleg(+g.dataset.u); } });
-    const desc = () => `Форма: ${FORMAS[st.forma][0].toLowerCase()}, ${BASE[st.base][0].toLowerCase()}.\n` + st.U.map((x, i) => `${i + 1}. ${x.c}, ${ACA[x.a].toLowerCase()}${x.d !== 'nada' ? ', ' + DIB[x.d].toLowerCase() : ''}`).join('\n');
+    const desc = () => `Форма: ${FORMAS[st.forma].toLowerCase()}, ${BASE[st.base][0].toLowerCase()}.\n` + st.U.map((x, i) => `${i + 1}. ${x.c}, ${ACA[x.a].toLowerCase()}${x.d !== 'nada' ? ', ' + DIB[x.d].toLowerCase() : ''}`).join('\n');
     M.addEventListener('click', e => {
       const b = e.target.closest('[data-k]'), a = e.target.closest('[data-mu]');
       if (e.target.closest('[data-todas]')) { sel = -1; pinta(); }
-      else if (b) { const g = b.parentNode.dataset.g, k = b.dataset.k; if (g === 'forma' || g === 'base' || g === 'mano') st[g] = k; else (sel < 0 ? st.U : [st.U[sel]]).forEach(x => x[{ color: 'c', acabado: 'a', dibujo: 'd' }[g]] = k); pinta(); $(`[data-g=${g}] [data-k="${k}"]`, M).focus({ preventScroll: true }); }
+      else if (b) { const g = b.parentNode.dataset.g, k = b.dataset.k; if (g === 'forma') { st.forma = k; sel = -1; st.base = k === 'almendra' || k === 'larga' ? 'ext' : st.base === 'ext' ? 'mr-con' : st.base; } else if (g === 'base') st.base = k; else (sel < 0 ? st.U : [st.U[sel]]).forEach(x => x[{ color: 'c', acabado: 'a', dibujo: 'd' }[g]] = k); pinta(); $(`[data-g=${g}] [data-k="${k}"]`, M).focus({ preventScroll: true }); }
       else if (a) ({
         cita() { anadir(st.k, 1, 1); if (st.nd) anadir('dis', st.nd, 1); abrir(); },
         wa() { open(wa(`Здравствуйте, Анастасия! Вот дизайн ногтей, который я хочу, с вашего сайта:\n${desc()}\nОриентировочная цена: от ${st.p} €. Что скажете?`), '_blank', 'noopener'); },
-        azar() { const r = o => { const k = Object.keys(o); return k[Math.random() * k.length | 0]; }, a = r(COL), b = r(COL), ac = r(ACA), d = r(DIB), n = Math.random() * 5 | 0; st.forma = r(FORMAS); st.U = st.U.map((_, i) => i === n % 4 ? u(b, 'brillo', d) : u(a, ac)); sel = -1; pinta(); },
-        png() { // la foto se dibuja aparte: dentro de un SVG exportado no se cargan imágenes externas
-          const x = svg.cloneNode(true); x.querySelector('image').remove(); x.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); x.setAttribute('width', 1470); x.setAttribute('height', 1260);
-          const foto = new Image(), im = new Image(), U = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(x)], { type: 'image/svg+xml' }));
-          im.onload = () => { const c = document.createElement('canvas'); c.width = 1470; c.height = 1260; const q = c.getContext('2d'); q.drawImage(foto, 0, 0, 1470, 1260); q.drawImage(im, 0, 0); URL.revokeObjectURL(U);
-            try { c.toBlob(b => { const l = document.createElement('a'); l.download = 'moi-nogti.png'; l.href = URL.createObjectURL(b); l.click(); avisar('Изображение сохранено'); }); } catch { avisar('Чтобы сохранить изображение, откройте сайт по его адресу'); } };
-          foto.onload = () => im.src = U; foto.src = `../assets/img/mano-${st.mano}.webp`; }
+        azar() { const r = o => { const k = Object.keys(o); return k[Math.random() * k.length | 0]; }, a = r(COL), b = r(COL), ac = r(ACA), d = r(DIB), n = Math.random() * 5 | 0; st.U = st.U.map((_, i) => i === n % 4 ? u(b, 'brillo', d) : u(a, ac)); sel = -1; pinta(); },
+        png() { try { cv.toBlob(b => { const l = document.createElement('a'); l.download = 'moi-nogti.png'; l.href = URL.createObjectURL(b); l.click(); avisar('Изображение сохранено'); }); } catch { avisar('Чтобы сохранить изображение, откройте сайт по его адресу'); } }
       })[a.dataset.mu]();
     });
-    M.cargar = i => { st.forma = IDEAS[i][2]; st.base = IDEAS[i][3]; st.U = IDEAS[i][4].map(x => ({ ...x })); sel = -1; pinta(); M.scrollIntoView({ block: 'center' }); }; pinta();
+    M.cargar = i => { st.forma = IDEAS[i][2]; st.base = IDEAS[i][3]; st.U = IDEAS[i][4].map(x => ({ ...x })); sel = -1; pinta(); M.scrollIntoView({ block: 'center' }); };
+    if ('IntersectionObserver' in window) { const io = new IntersectionObserver(e => { if (e[0].isIntersecting) { io.disconnect(); pinta(); } }, { rootMargin: '700px' }); io.observe(M); } else pinta();
   });
   const I = $('[data-ideas]'); if (I) { I.innerHTML = IDEAS.map((x, i) => `<button type="button" data-id="${i}"><img src="../assets/img/${x[1]}-s.webp" alt="" loading="lazy"><b>${x[0]}</b></button>`).join(''); I.onclick = e => { const b = e.target.closest('[data-id]'); b && $('[data-muestrario]').cargar(+b.dataset.id); }; }
 })();
